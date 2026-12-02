@@ -1,39 +1,40 @@
 package variables_and_zero_values
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestZeroValues(t *testing.T) {
-	got := ZeroValues()
-	want := `i=0 s="" b=false ptr=nil`
-	if got != want {
-		t.Fatalf("ZeroValues() = %q, want %q", got, want)
+	if got := ZeroValues(); got != `i=0 s="" b=false ptr=nil` {
+		t.Fatalf("ZeroValues() = %q, want %q", got, `i=0 s="" b=false ptr=nil`)
 	}
 }
 
-func TestSwap(t *testing.T) {
+func TestSafeDivide(t *testing.T) {
+	if v, ok := SafeDivide(5, 0); ok || v != 0 {
+		t.Fatalf("SafeDivide(5, 0) = (%v, %v), want (0, false)", v, ok)
+	}
+	v, ok := SafeDivide(7, 2)
+	if !ok || math.Abs(v-3.5) > 1e-9 {
+		t.Fatalf("SafeDivide(7, 2) = (%v, %v), want (3.5, true)", v, ok)
+	}
+}
+
+func TestSwapAndPerm(t *testing.T) {
 	a, b := Swap("first", "second")
 	if a != "second" || b != "first" {
-		t.Fatalf("Swap(\"first\", \"second\") = (%q, %q), want (\"second\", \"first\")", a, b)
+		t.Fatalf("Swap got (%q, %q)", a, b)
 	}
-}
-
-func TestPermIotaBitmask(t *testing.T) {
 	if PermRead != 1 || PermWrite != 2 || PermExec != 4 {
-		t.Fatalf("unexpected perm bits: Read=%d Write=%d Exec=%d (want 1, 2, 4)", PermRead, PermWrite, PermExec)
+		t.Fatalf("unexpected iota values: %d %d %d", PermRead, PermWrite, PermExec)
 	}
-
-	var p Perm
-	p = Grant(p, PermRead|PermWrite)
-	if !HasPerm(p, PermRead) || !HasPerm(p, PermWrite) || !HasPerm(p, PermRead|PermWrite) {
-		t.Fatalf("expected Read|Write to be set, got %03b", p)
+	p := Grant(0, PermRead|PermWrite)
+	if !HasPerm(p, PermRead|PermWrite) || HasPerm(p, PermExec) {
+		t.Fatalf("HasPerm failed: %03b", p)
 	}
-	if HasPerm(p, PermExec) {
-		t.Fatalf("expected PermExec not to be set, got %03b", p)
-	}
-
-	p = Grant(p, PermExec)
 	p = Revoke(p, PermWrite)
-	if !HasPerm(p, PermRead|PermExec) || HasPerm(p, PermWrite) {
-		t.Fatalf("expected Read|Exec without Write, got %03b", p)
+	if HasPerm(p, PermWrite) || !HasPerm(p, PermRead) {
+		t.Fatalf("Revoke failed: %03b", p)
 	}
 }

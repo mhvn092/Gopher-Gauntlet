@@ -1,0 +1,93 @@
+// Package singleflight implements generic request coalescing with ref-counted
+// waiter cancellation, panic recovery (*PanicError), and Forget(key).
+package singleflight
+
+import (
+	"context"
+	"fmt"
+	"sync"
+)
+
+type PanicError struct {
+	Value any
+}
+
+func (e *PanicError) Error() string { return fmt.Sprintf("singleflight panic: %v", e.Value) }
+
+type call[V any] struct {
+	done    chan struct{}
+	val     V
+	err     error
+	dups    int
+	waiters int
+	cancel  context.CancelFunc
+}
+
+type Group[K comparable, V any] struct {
+	mu    sync.Mutex
+	calls map[K]*call[V]
+}
+
+func (g *Group[K, V]) Do(ctx context.Context, key K, fn func(context.Context) (V, error)) (V, bool, error) {
+	if err := ctx.Err(); err != nil {
+		var zero V
+		return zero, false, err
+	}
+	g.mu.Lock()
+	if g.calls == nil {
+		g.calls = make(map[K]*call[V])
+	}
+	if c, ok := g.calls[key]; ok {
+		c.dups++
+		c.waiters++
+		g.mu.Unlock()
+		return g.await(ctx, c)
+	}
+	workCtx, workCancel := context.WithCancel(context.Background())
+	c := &call[V]{done: make(chan struct{}), waiters: 1, cancel: workCancel}
+	g.calls[key] = c
+	g.mu.Unlock()
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				c.err = &PanicError{Value: r}
+			}
+			workCancel()
+			g.mu.Lock()
+			if g.calls[key] == c {
+				delete(g.calls, key)
+			}
+			g.mu.Unlock()
+			close(c.done)
+		}()
+		c.val, c.err = fn(workCtx)
+	}()
+	return g.await(ctx, c)
+}
+
+func (g *Group[K, V]) await(ctx context.Context, c *call[V]) (V, bool, error) {
+	select {
+	case <-c.done:
+		g.mu.Lock()
+		shared := c.dups > 0
+		g.mu.Unlock()
+		return c.val, shared, c.err
+	case <-ctx.Done():
+		g.mu.Lock()
+		c.waiters--
+		shouldCancel := c.waiters == 0
+		g.mu.Unlock()
+		if shouldCancel {
+			c.cancel()
+		}
+		var zero V
+		return zero, false, ctx.Err()
+	}
+}
+
+func (g *Group[K, V]) Forget(key K) {
+	g.mu.Lock()
+	delete(g.calls, key)
+	g.mu.Unlock()
+}

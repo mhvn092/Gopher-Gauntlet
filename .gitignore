@@ -1,5 +1,6 @@
-# Binaries / local editor artifacts
+# Binaries / local editor / downloaded archives
 gauntlet
 *.test
 *.out
+*.zip
 .DS_Store

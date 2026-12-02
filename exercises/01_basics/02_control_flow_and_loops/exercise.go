@@ -1,22 +1,11 @@
-// Package control_flow_and_loops refreshes Go's if-init statements, switch,
-// and Go 1.22+ for-range loops.
-//
-// Syntax refresher:
-//   - `if v, err := f(); err != nil { ... }` scopes `v` and `err` to the if/else chain.
-//   - `switch` has NO implicit fallthrough (no `break` needed!). Use `switch { ... }` for conditions.
-//   - Go 1.22+: `for i := range n { ... }` loops i from 0 to n-1, and loop variables are per-iteration!
+// Package control_flow_and_loops refreshes if-init, expressionless switch,
+// labeled breaks, and Go 1.22+ `for i := range n`.
 package control_flow_and_loops
 
 import "strconv"
 
-// ClassifyNumber returns:
-//   - "negative" if n < 0
-//   - "zero" if n == 0
-//   - "small" if 1 <= n <= 10
-//   - "medium" if 11 <= n <= 100
-//   - "large" if n > 100
-//
-// Practice using an expressionless `switch`.
+// ClassifyNumber classifies n into "negative", "zero", "small" (1..10),
+// "medium" (11..100), or "large" (>100) using an expressionless switch.
 func ClassifyNumber(n int) string {
 	switch {
 	case n < 0:
@@ -32,9 +21,7 @@ func ClassifyNumber(n int) string {
 	}
 }
 
-// FizzBuzz returns a slice of length n for numbers 1..n:
-// "FizzBuzz" for multiples of 15, "Fizz" for 3, "Buzz" for 5, else strconv.Itoa(k).
-// Return an empty slice (not nil, or len 0) if n <= 0.
+// FizzBuzz returns 1..n FizzBuzz strings (empty slice for n <= 0).
 func FizzBuzz(n int) []string {
 	if n <= 0 {
 		return []string{}
@@ -56,17 +43,24 @@ func FizzBuzz(n int) []string {
 	return out
 }
 
-// ParsePositiveInt parses s with strconv.Atoi using an `if` with an init statement.
-// Returns (value, true) iff s parses cleanly AND value > 0; otherwise (0, false).
-func ParsePositiveInt(s string) (int, bool) {
-	if v, err := strconv.Atoi(s); err == nil && v > 0 {
-		return v, true
+// FindFirstCoords searches a 2D grid for `target` and returns (row, col, true)
+// using a labeled loop break (`break outer`), or (-1, -1, false) if missing.
+func FindFirstCoords(grid [][]int, target int) (int, int, bool) {
+	foundR, foundC := -1, -1
+	found := false
+outer:
+	for r, row := range grid {
+		for c, v := range row {
+			if v == target {
+				foundR, foundC, found = r, c, true
+				break outer
+			}
+		}
 	}
-	return 0, false
+	return foundR, foundC, found
 }
 
-// MakeClosures returns n functions where the i-th function (0-indexed) returns i.
-// In Go 1.22+, `for i := range n` gives each iteration its own `i`.
+// MakeClosures returns n functions where index i returns i.
 func MakeClosures(n int) []func() int {
 	if n <= 0 {
 		return nil
