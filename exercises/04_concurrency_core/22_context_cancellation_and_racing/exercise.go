@@ -9,38 +9,12 @@ import (
 
 var ErrNoFuncs = errors.New("no functions provided")
 
+// RaceFirstSuccess runs all `fns` concurrently with a child context.WithCancelCause(ctx):
+//   - Returns immediately when the first function returns err == nil, cancelling losers.
+//   - If all fail, returns errors.Join(errs...).
+//   - Must not leak slow loser goroutines!
 func RaceFirstSuccess[T any](ctx context.Context, fns []func(context.Context) (T, error)) (T, error) {
+	// TODO: race fns using buffered result channel of len(fns) and WithCancelCause
 	var zero T
-	if len(fns) == 0 {
-		return zero, ErrNoFuncs
-	}
-	childCtx, cancel := context.WithCancelCause(ctx)
-	defer cancel(errors.New("race finished"))
-
-	type res struct {
-		val T
-		err error
-	}
-	ch := make(chan res, len(fns))
-	for _, fn := range fns {
-		go func() {
-			v, err := fn(childCtx)
-			ch <- res{val: v, err: err}
-		}()
-	}
-
-	var errs []error
-	for range len(fns) {
-		select {
-		case <-ctx.Done():
-			return zero, ctx.Err()
-		case r := <-ch:
-			if r.err == nil {
-				cancel(errors.New("winner found"))
-				return r.val, nil
-			}
-			errs = append(errs, r.err)
-		}
-	}
-	return zero, errors.Join(errs...)
+	return zero, ErrNoFuncs
 }

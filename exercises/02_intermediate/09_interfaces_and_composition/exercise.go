@@ -2,10 +2,7 @@
 // composed interfaces, safe type assertions, type switches, and fmt.Stringer.
 package interfaces_and_composition
 
-import (
-	"fmt"
-	"io"
-)
+import "io"
 
 type Resetter interface {
 	Reset()
@@ -23,32 +20,38 @@ type Shape interface {
 
 type Rect struct{ W, H float64 }
 
-func (r Rect) Area() float64  { return r.W * r.H }
-func (r Rect) String() string { return fmt.Sprintf("Rect(%.1fx%.1f)", r.W, r.H) }
+func (r Rect) Area() float64 {
+	// TODO: return W * H
+	return 0
+}
+
+func (r Rect) String() string {
+	// TODO: return "Rect(<W>x<H>)" with %.1f formatting
+	return ""
+}
 
 type Circle struct{ R float64 }
 
-func (c Circle) Area() float64  { return 3.141592653589793 * c.R * c.R }
-func (c Circle) String() string { return fmt.Sprintf("Circle(r=%.1f)", c.R) }
+func (c Circle) Area() float64 {
+	// TODO: return pi * R * R
+	return 0
+}
 
-// TotalArea sums Area() for every Shape in shapes.
+func (c Circle) String() string {
+	// TODO: return "Circle(r=<R>)" with %.1f formatting
+	return ""
+}
+
+// TotalArea sums Area() for every non-nil Shape in shapes.
 func TotalArea(shapes []Shape) float64 {
-	total := 0.0
-	for _, s := range shapes {
-		if s != nil {
-			total += s.Area()
-		}
-	}
-	return total
+	// TODO: sum non-nil shape areas
+	return 0
 }
 
 // ResetIfSupported checks via type assertion whether r implements Resetter
 // and calls Reset() if so, returning true. Otherwise returns false.
 func ResetIfSupported(r io.Reader) bool {
-	if rr, ok := r.(Resetter); ok {
-		rr.Reset()
-		return true
-	}
+	// TODO: type-assert r to Resetter
 	return false
 }
 
@@ -59,17 +62,6 @@ func ResetIfSupported(r io.Reader) bool {
 //   - string -> fmt.Sprintf("str:%q", v)
 //   - default -> fmt.Sprintf("other:%T", v)
 func FormatAny(v any) string {
-	if v == nil {
-		return "nil"
-	}
-	switch x := v.(type) {
-	case fmt.Stringer:
-		return x.String()
-	case int:
-		return fmt.Sprintf("int:%d", x)
-	case string:
-		return fmt.Sprintf("str:%q", x)
-	default:
-		return fmt.Sprintf("other:%T", x)
-	}
+	// TODO: implement type switch
+	return ""
 }

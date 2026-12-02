@@ -2,50 +2,37 @@
 // nil-pointer receiver methods, method values (`acct.Deposit`), and struct embedding.
 package structs_methods_and_embedding
 
-import (
-	"errors"
-	"fmt"
-)
+import "errors"
 
 var ErrInsufficientFunds = errors.New("insufficient funds")
 
 type BankAccount struct {
-	Owner   string
-	balance int64
+	Owner string
+	// TODO: add unexported balance int64 field
 }
 
 func NewBankAccount(owner string, initialCents int64) *BankAccount {
-	return &BankAccount{Owner: owner, balance: initialCents}
-}
-
-func (b *BankAccount) Balance() int64 {
-	if b == nil {
-		return 0
-	}
-	return b.balance
-}
-
-func (b *BankAccount) Deposit(amountCents int64) {
-	if b == nil || amountCents <= 0 {
-		return
-	}
-	b.balance += amountCents
-}
-
-func (b *BankAccount) Withdraw(amountCents int64) error {
-	if b == nil || amountCents <= 0 || b.balance < amountCents {
-		return ErrInsufficientFunds
-	}
-	b.balance -= amountCents
+	// TODO: construct and return *BankAccount
 	return nil
 }
 
-// ApplyOps executes each bound method value / operation against the account.
+func (b *BankAccount) Balance() int64 {
+	// TODO: return 0 safely if b == nil, otherwise b's balance
+	return -1
+}
+
+func (b *BankAccount) Deposit(amountCents int64) {
+	// TODO: add positive amountCents (ignore <= 0 and nil receiver)
+}
+
+func (b *BankAccount) Withdraw(amountCents int64) error {
+	// TODO: subtract amountCents if valid and sufficient, else return ErrInsufficientFunds
+	return nil
+}
+
+// ApplyOps executes each bound method value / operation against its corresponding amount.
 func ApplyOps(ops []func(int64), amounts []int64) {
-	n := min(len(ops), len(amounts))
-	for i := range n {
-		ops[i](amounts[i])
-	}
+	// TODO: call ops[i](amounts[i]) for i < min(len(ops), len(amounts))
 }
 
 type Auditable struct {
@@ -53,7 +40,8 @@ type Auditable struct {
 }
 
 func (a Auditable) Describe() string {
-	return fmt.Sprintf("audit:%s", a.CreatedBy)
+	// TODO: return "audit:<CreatedBy>"
+	return ""
 }
 
 type UserRecord struct {
@@ -62,5 +50,6 @@ type UserRecord struct {
 }
 
 func (u UserRecord) Describe() string {
-	return fmt.Sprintf("user:%s (%s)", u.Username, u.Auditable.Describe())
+	// TODO: return "user:<Username> (<u.Auditable.Describe()>)"
+	return ""
 }

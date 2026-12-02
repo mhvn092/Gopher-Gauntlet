@@ -5,7 +5,6 @@ package rate_limiter_token_bucket
 import (
 	"context"
 	"errors"
-	"math"
 	"sync"
 	"time"
 )
@@ -17,102 +16,26 @@ type Clock interface {
 	After(d time.Duration) <-chan time.Time
 }
 
-type realClock struct{}
-
-func (realClock) Now() time.Time                         { return time.Now() }
-func (realClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
-
 type Limiter struct {
-	mu     sync.Mutex
-	rate   float64
-	burst  float64
-	tokens float64
-	last   time.Time
-	clock  Clock
+	mu sync.Mutex
+	// TODO: add rate, burst, tokens, last, clock
 }
 
 func NewLimiter(ratePerSec float64, burst int, clock Clock) *Limiter {
-	if clock == nil {
-		clock = realClock{}
-	}
-	return &Limiter{
-		rate:   ratePerSec,
-		burst:  float64(burst),
-		tokens: float64(burst),
-		last:   clock.Now(),
-		clock:  clock,
-	}
-}
-
-func (l *Limiter) refillLocked(now time.Time) {
-	if now.After(l.last) {
-		l.tokens = math.Min(l.burst, l.tokens+now.Sub(l.last).Seconds()*l.rate)
-		l.last = now
-	}
+	// TODO: initialize Limiter (defaulting nil clock to real time)
+	return &Limiter{}
 }
 
 func (l *Limiter) Allow() bool { return l.AllowN(1) }
 
 func (l *Limiter) AllowN(n int) bool {
-	if n <= 0 {
-		return true
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if float64(n) > l.burst {
-		return false
-	}
-	l.refillLocked(l.clock.Now())
-	if l.tokens >= float64(n) {
-		l.tokens -= float64(n)
-		return true
-	}
+	// TODO: refill tokens from clock.Now() and consume n if available
 	return false
 }
 
 func (l *Limiter) Wait(ctx context.Context) error { return l.WaitN(ctx, 1) }
 
 func (l *Limiter) WaitN(ctx context.Context, n int) error {
-	if n <= 0 {
-		return nil
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	l.mu.Lock()
-	if float64(n) > l.burst {
-		l.mu.Unlock()
-		return ErrExceedsBurst
-	}
-	now := l.clock.Now()
-	l.refillLocked(now)
-	need := float64(n) - l.tokens
-	if need <= 0 {
-		l.tokens -= float64(n)
-		l.mu.Unlock()
-		return nil
-	}
-	if l.rate <= 0 {
-		l.mu.Unlock()
-		<-ctx.Done()
-		return ctx.Err()
-	}
-	waitDur := time.Duration(math.Ceil((need / l.rate) * float64(time.Second)))
-	if deadline, ok := ctx.Deadline(); ok && now.Add(waitDur).After(deadline) {
-		l.mu.Unlock()
-		return context.DeadlineExceeded
-	}
-	l.tokens -= float64(n)
-	l.mu.Unlock()
-
-	select {
-	case <-l.clock.After(waitDur):
-		return nil
-	case <-ctx.Done():
-		l.mu.Lock()
-		l.refillLocked(l.clock.Now())
-		l.tokens = math.Min(l.burst, l.tokens+float64(n))
-		l.mu.Unlock()
-		return ctx.Err()
-	}
+	// TODO: check n <= burst, reserve tokens, wait on clock.After(waitDur), refund n on ctx.Done()
+	return nil
 }

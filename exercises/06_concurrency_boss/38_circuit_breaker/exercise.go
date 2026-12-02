@@ -34,100 +34,21 @@ type Config struct {
 }
 
 type Breaker struct {
-	mu           sync.Mutex
-	cfg          Config
-	state        State
-	failures     int
-	successes    int
-	probesActive int
-	openUntil    time.Time
+	mu sync.Mutex
+	// TODO: add cfg, state, failures, successes, probesActive, openUntil
 }
 
 func NewBreaker(cfg Config) *Breaker {
-	if cfg.FailureThreshold <= 0 {
-		cfg.FailureThreshold = 3
-	}
-	if cfg.SuccessThreshold <= 0 {
-		cfg.SuccessThreshold = 1
-	}
-	if cfg.MaxHalfOpenProbes <= 0 {
-		cfg.MaxHalfOpenProbes = 1
-	}
-	if cfg.OpenTimeout <= 0 {
-		cfg.OpenTimeout = time.Second
-	}
-	if cfg.Clock == nil {
-		cfg.Clock = time.Now
-	}
-	return &Breaker{cfg: cfg, state: StateClosed}
+	// TODO: apply defaults and return *Breaker in StateClosed
+	return &Breaker{}
 }
 
 func (b *Breaker) State() State {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.state == StateOpen && !b.cfg.Clock().Before(b.openUntil) {
-		b.state = StateHalfOpen
-		b.successes = 0
-		b.probesActive = 0
-	}
-	return b.state
+	// TODO: return current State (transitioning Open -> HalfOpen if OpenTimeout elapsed)
+	return StateClosed
 }
 
 func (b *Breaker) Execute(fn func() error) error {
-	b.mu.Lock()
-	now := b.cfg.Clock()
-	if b.state == StateOpen {
-		if now.Before(b.openUntil) {
-			b.mu.Unlock()
-			return ErrCircuitOpen
-		}
-		b.state = StateHalfOpen
-		b.successes = 0
-		b.probesActive = 0
-	}
-	isProbe := b.state == StateHalfOpen
-	if isProbe {
-		if b.probesActive >= b.cfg.MaxHalfOpenProbes {
-			b.mu.Unlock()
-			return ErrTooManyProbes
-		}
-		b.probesActive++
-	}
-	b.mu.Unlock()
-
-	err := fn()
-
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if isProbe {
-		b.probesActive--
-	}
-	if err != nil {
-		if b.state == StateHalfOpen {
-			b.state = StateOpen
-			b.openUntil = b.cfg.Clock().Add(b.cfg.OpenTimeout)
-			b.failures = 0
-			b.successes = 0
-		} else if b.state == StateClosed {
-			b.failures++
-			if b.failures >= b.cfg.FailureThreshold {
-				b.state = StateOpen
-				b.openUntil = b.cfg.Clock().Add(b.cfg.OpenTimeout)
-				b.failures = 0
-			}
-		}
-		return err
-	}
-
-	if b.state == StateHalfOpen {
-		b.successes++
-		if b.successes >= b.cfg.SuccessThreshold {
-			b.state = StateClosed
-			b.failures = 0
-			b.successes = 0
-		}
-	} else if b.state == StateClosed {
-		b.failures = 0
-	}
+	// TODO: gate Open / HalfOpen probes, execute fn(), update state on success/failure
 	return nil
 }

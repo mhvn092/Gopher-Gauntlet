@@ -7,84 +7,61 @@ import "iter"
 // RingBuffer is a fixed-capacity circular FIFO queue.
 // Push returns false if full. Pop returns (zero, false) if empty.
 type RingBuffer[T any] struct {
-	buf   []T
-	head  int
-	count int
+	// TODO: add circular buffer slice, head index, and count
 }
 
 func NewRingBuffer[T any](capacity int) *RingBuffer[T] {
-	if capacity <= 0 {
-		capacity = 1
-	}
-	return &RingBuffer[T]{buf: make([]T, capacity)}
+	// TODO: allocate circular buffer of given capacity (>= 1)
+	return &RingBuffer[T]{}
 }
 
 func (r *RingBuffer[T]) Push(v T) bool {
-	if r.count == len(r.buf) {
-		return false
-	}
-	tail := (r.head + r.count) % len(r.buf)
-	r.buf[tail] = v
-	r.count++
-	return true
+	// TODO: enqueue v if not full
+	return false
 }
 
 func (r *RingBuffer[T]) Pop() (T, bool) {
-	if r.count == 0 {
-		var zero T
-		return zero, false
-	}
-	v := r.buf[r.head]
+	// TODO: dequeue oldest item (zeroing slot) if non-empty
 	var zero T
-	r.buf[r.head] = zero
-	r.head = (r.head + 1) % len(r.buf)
-	r.count--
-	return v, true
+	return zero, false
 }
 
-func (r *RingBuffer[T]) Len() int { return r.count }
+func (r *RingBuffer[T]) Len() int {
+	// TODO: return current count
+	return 0
+}
 
 // OrderedMap preserves insertion order of keys while offering O(1) lookup.
 type OrderedMap[K comparable, V any] struct {
-	vals map[K]V
-	keys []K
+	// TODO: add map[K]V and insertion-ordered keys slice
 }
 
 func NewOrderedMap[K comparable, V any]() *OrderedMap[K, V] {
-	return &OrderedMap[K, V]{vals: make(map[K]V)}
+	// TODO: initialize OrderedMap
+	return &OrderedMap[K, V]{}
 }
 
 func (m *OrderedMap[K, V]) Set(k K, v V) {
-	if _, exists := m.vals[k]; !exists {
-		m.keys = append(m.keys, k)
-	}
-	m.vals[k] = v
+	// TODO: insert or update value without duplicating existing key in order list
 }
 
 func (m *OrderedMap[K, V]) Get(k K) (V, bool) {
-	v, ok := m.vals[k]
-	return v, ok
+	// TODO: look up k
+	var zero V
+	return zero, false
 }
 
 // All yields (key, value) pairs in insertion order via iter.Seq2[K, V].
 func (m *OrderedMap[K, V]) All() iter.Seq2[K, V] {
 	return func(yield func(K, V) bool) {
-		for _, k := range m.keys {
-			if !yield(k, m.vals[k]) {
-				return
-			}
-		}
+		// TODO: iterate keys in insertion order and yield(k, val)
 	}
 }
 
 // FilterSeq lazily yields elements of seq matching pred, stopping on early break.
 func FilterSeq[T any](seq iter.Seq[T], pred func(T) bool) iter.Seq[T] {
 	return func(yield func(T) bool) {
-		for v := range seq {
-			if pred(v) && !yield(v) {
-				return
-			}
-		}
+		// TODO: filter seq lazily
 	}
 }
 
@@ -92,23 +69,6 @@ func FilterSeq[T any](seq iter.Seq[T], pred func(T) bool) iter.Seq[T] {
 // or downstream breaks early! Always defer stop() on both pulled iterators.
 func ZipSeq[A, B any](seqA iter.Seq[A], seqB iter.Seq[B]) iter.Seq2[A, B] {
 	return func(yield func(A, B) bool) {
-		nextA, stopA := iter.Pull(seqA)
-		defer stopA()
-		nextB, stopB := iter.Pull(seqB)
-		defer stopB()
-
-		for {
-			a, okA := nextA()
-			if !okA {
-				return
-			}
-			b, okB := nextB()
-			if !okB {
-				return
-			}
-			if !yield(a, b) {
-				return
-			}
-		}
+		// TODO: pull from seqA and seqB using iter.Pull and yield paired items
 	}
 }

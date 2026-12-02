@@ -4,7 +4,6 @@
 package testing_iotest_and_resilience
 
 import (
-	"encoding/binary"
 	"errors"
 	"io"
 )
@@ -18,27 +17,6 @@ var ErrFrameTooLarge = errors.New("frame exceeds max size")
 //   - Reject frames where length > maxFrameSize with `ErrFrameTooLarge`.
 //   - Return `io.ErrUnexpectedEOF` if a header or payload is truncated mid-frame.
 func ReadFrames(r io.Reader, maxFrameSize uint32) ([][]byte, error) {
-	var frames [][]byte
-	var hdr [4]byte
-	for {
-		_, err := io.ReadFull(r, hdr[:])
-		if err == io.EOF {
-			return frames, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		n := binary.BigEndian.Uint32(hdr[:])
-		if n > maxFrameSize {
-			return nil, ErrFrameTooLarge
-		}
-		payload := make([]byte, n)
-		if _, err := io.ReadFull(r, payload); err != nil {
-			if err == io.EOF {
-				return nil, io.ErrUnexpectedEOF
-			}
-			return nil, err
-		}
-		frames = append(frames, payload)
-	}
+	// TODO: loop reading 4-byte big-endian headers and payloads using io.ReadFull
+	return nil, nil
 }

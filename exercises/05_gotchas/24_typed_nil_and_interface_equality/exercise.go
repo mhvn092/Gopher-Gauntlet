@@ -5,10 +5,7 @@
 //  3. Pointer receivers only belong to `*T`'s method set, not `T`'s!
 package typed_nil_and_interface_equality
 
-import (
-	"fmt"
-	"reflect"
-)
+import "fmt"
 
 type ValidationError struct {
 	Field   string
@@ -19,33 +16,18 @@ func (e *ValidationError) Error() string {
 	return fmt.Sprintf("invalid %s: %s", e.Field, e.Message)
 }
 
-// ValidateUsername returns untyped `nil` when valid (3..20 chars, no spaces),
-// or `*ValidationError` otherwise.
+// ValidateUsername checks that name is 3..20 chars and contains no spaces.
+// Must return untyped `nil` when valid (NEVER a typed-nil `*ValidationError`),
+// or `*ValidationError` when invalid.
 func ValidateUsername(name string) error {
-	if len(name) < 3 || len(name) > 20 {
-		return &ValidationError{Field: "username", Message: "length must be 3..20"}
-	}
-	for _, r := range name {
-		if r == ' ' {
-			return &ValidationError{Field: "username", Message: "cannot contain spaces"}
-		}
-	}
-	return nil
+	// TODO: validate length (3..20) and no spaces; return untyped nil when valid
+	return &ValidationError{Field: "username", Message: "not implemented"}
 }
 
 // SafeEqual compares two `any` values WITHOUT panicking when either holds an
 // uncomparable dynamic type like `[]int`, `map[string]int`, or `func()`.
-// If comparable, use `==`; if uncomparable, return `reflect.DeepEqual(a, b)`.
+// Hint: check nil, compare reflect.TypeOf, use `==` if Type.Comparable(), else `reflect.DeepEqual`.
 func SafeEqual(a, b any) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
-	if ta != tb {
-		return false
-	}
-	if ta.Comparable() {
-		return a == b
-	}
-	return reflect.DeepEqual(a, b)
+	// TODO: safely compare a and b without panicking on slices/maps/funcs
+	return false
 }

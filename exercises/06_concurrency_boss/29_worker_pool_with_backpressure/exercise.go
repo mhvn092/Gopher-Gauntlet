@@ -8,7 +8,6 @@ package worker_pool_with_backpressure
 import (
 	"context"
 	"errors"
-	"sync"
 )
 
 var (
@@ -18,77 +17,23 @@ var (
 )
 
 type Pool struct {
-	jobs         chan func()
-	stopAccept   chan struct{}
-	mu           sync.Mutex
-	closing      bool
-	submitWG     sync.WaitGroup
-	workersWG    sync.WaitGroup
-	shutdownOnce sync.Once
+	// TODO: add bounded jobs channel, stopAccept channel, submitWG, workersWG, mutex, closing state
 }
 
 func NewPool(workers, queueSize int) (*Pool, error) {
 	if workers <= 0 || queueSize <= 0 {
 		return nil, ErrBadConfig
 	}
-	p := &Pool{
-		jobs:       make(chan func(), queueSize),
-		stopAccept: make(chan struct{}),
-	}
-	for range workers {
-		p.workersWG.Go(func() {
-			for fn := range p.jobs {
-				fn()
-			}
-		})
-	}
-	return p, nil
+	// TODO: spawn `workers` goroutines reading from jobs channel
+	return &Pool{}, nil
 }
 
 func (p *Pool) Submit(ctx context.Context, fn func()) error {
-	if fn == nil {
-		return ErrNilTask
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	p.mu.Lock()
-	if p.closing {
-		p.mu.Unlock()
-		return ErrClosed
-	}
-	p.submitWG.Add(1)
-	p.mu.Unlock()
-	defer p.submitWG.Done()
-
-	select {
-	case <-p.stopAccept:
-		return ErrClosed
-	case <-ctx.Done():
-		return ctx.Err()
-	case p.jobs <- fn:
-		return nil
-	}
+	// TODO: handle nil fn, ctx.Err(), closing state, and select on stopAccept / ctx.Done() / jobs<-fn
+	return ErrClosed
 }
 
 func (p *Pool) Shutdown(ctx context.Context) error {
-	p.shutdownOnce.Do(func() {
-		p.mu.Lock()
-		p.closing = true
-		p.mu.Unlock()
-		close(p.stopAccept)
-		p.submitWG.Wait()
-		close(p.jobs)
-	})
-	done := make(chan struct{})
-	go func() {
-		p.workersWG.Wait()
-		close(done)
-	}()
-	select {
-	case <-done:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	// TODO: close stopAccept, wait submitWG, close jobs, wait workersWG or ctx.Done()
+	return nil
 }

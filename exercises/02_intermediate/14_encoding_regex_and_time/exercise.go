@@ -4,9 +4,6 @@ package encoding_regex_and_time
 
 import (
 	"encoding/json"
-	"fmt"
-	"regexp"
-	"strings"
 	"time"
 )
 
@@ -15,15 +12,12 @@ import (
 type SecretString string
 
 func (s SecretString) MarshalJSON() ([]byte, error) {
-	return json.Marshal("***")
+	// TODO: marshal as `"***"`
+	return nil, nil
 }
 
 func (s *SecretString) UnmarshalJSON(data []byte) error {
-	var raw string
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
-	}
-	*s = SecretString(raw)
+	// TODO: unmarshal JSON string into *s
 	return nil
 }
 
@@ -43,46 +37,19 @@ type MetricPayload struct {
 // DecodeEnvelope decodes JSON into Envelope, then unmarshals Payload into
 // UserPayload (if Kind=="user") or MetricPayload (if Kind=="metric").
 func DecodeEnvelope(raw []byte) (any, error) {
-	var env Envelope
-	if err := json.Unmarshal(raw, &env); err != nil {
-		return nil, err
-	}
-	switch env.Kind {
-	case "user":
-		var u UserPayload
-		if err := json.Unmarshal(env.Payload, &u); err != nil {
-			return nil, err
-		}
-		return u, nil
-	case "metric":
-		var m MetricPayload
-		if err := json.Unmarshal(env.Payload, &m); err != nil {
-			return nil, err
-		}
-		return m, nil
-	default:
-		return nil, fmt.Errorf("unknown kind %q", env.Kind)
-	}
+	// TODO: unmarshal Envelope, switch on Kind, decode Payload
+	return nil, nil
 }
-
-var mentionRe = regexp.MustCompile(`@([a-zA-Z0-9_]+)`)
 
 // ExtractMentions finds all `@username` handles (returning usernames without `@`).
 func ExtractMentions(text string) []string {
-	matches := mentionRe.FindAllStringSubmatch(text, -1)
-	out := make([]string, 0, len(matches))
-	for _, m := range matches {
-		out = append(out, m[1])
-	}
-	return out
+	// TODO: use a compiled regexp `@([a-zA-Z0-9_]+)`
+	return nil
 }
 
 // ParseWindow parses an RFC3339 timestamp string and returns the UTC timestamp
 // shifted forward by `dur`, formatted back as time.RFC3339.
 func ParseWindow(rfc3339 string, dur time.Duration) (string, error) {
-	t, err := time.Parse(time.RFC3339, strings.TrimSpace(rfc3339))
-	if err != nil {
-		return "", err
-	}
-	return t.UTC().Add(dur).Format(time.RFC3339), nil
+	// TODO: parse with time.RFC3339, convert to UTC, add dur, format as time.RFC3339
+	return "", nil
 }

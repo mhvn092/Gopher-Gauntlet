@@ -6,101 +6,63 @@
 package json_time_and_copy_sync_traps
 
 import (
-	"encoding/json"
-	"strings"
 	"sync"
 	"time"
 )
 
+// DecodeExactInt64 extracts an int64 JSON field without float64 precision loss
+// (e.g. 9007199254740993). Use `json.NewDecoder` + `UseNumber()`.
 func DecodeExactInt64(jsonStr, field string) (int64, error) {
-	dec := json.NewDecoder(strings.NewReader(jsonStr))
-	dec.UseNumber()
-	var m map[string]any
-	if err := dec.Decode(&m); err != nil {
-		return 0, err
-	}
-	num, ok := m[field].(json.Number)
-	if !ok {
-		return 0, &json.UnmarshalTypeError{Value: "non-number"}
-	}
-	return num.Int64()
+	// TODO: decode using json.NewDecoder + dec.UseNumber() + json.Number.Int64()
+	return 0, nil
 }
 
+// AuditEvent must omit UpdatedAt when it is the zero time.Time{}.
+// TODO: add the proper Go 1.24 `json:"updated_at,omitzero"` struct tag!
 type AuditEvent struct {
 	ID        string    `json:"id"`
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 func MarshalAuditEvent(ev AuditEvent) (string, error) {
-	b, err := json.Marshal(ev)
-	if err != nil {
-		return "", err
-	}
-	return string(b), nil
+	// TODO: json.Marshal(ev)
+	return "", nil
 }
 
+// SameInstant reports whether a and b represent the exact same instant in time,
+// ignoring monotonic clock readings and Location pointers.
 func SameInstant(a, b time.Time) bool {
-	return a.Equal(b)
+	// TODO: compare using time.Time.Equal
+	return false
 }
 
+// BoundedQueue is a CondVar-backed blocking queue of fixed capacity.
+//   - Push blocks while full && !closed; returns false if closed.
+//   - Pop blocks while empty && !closed; returns (zero, false) when closed & empty.
+//   - Close marks closed and Broadcasts to both conds.
 type BoundedQueue[T any] struct {
 	mu       sync.Mutex
 	notEmpty *sync.Cond
 	notFull  *sync.Cond
-	items    []T
-	cap      int
-	closed   bool
+	// TODO: add items []T, cap int, closed bool
 }
 
 func NewBoundedQueue[T any](capacity int) *BoundedQueue[T] {
-	if capacity <= 0 {
-		capacity = 1
-	}
-	q := &BoundedQueue[T]{cap: capacity}
-	q.notEmpty = sync.NewCond(&q.mu)
-	q.notFull = sync.NewCond(&q.mu)
-	return q
+	// TODO: initialize BoundedQueue and bind sync.NewCond(&q.mu)
+	return &BoundedQueue[T]{}
 }
 
 func (q *BoundedQueue[T]) Push(v T) bool {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	for len(q.items) == q.cap && !q.closed {
-		q.notFull.Wait()
-	}
-	if q.closed {
-		return false
-	}
-	q.items = append(q.items, v)
-	q.notEmpty.Signal()
-	return true
+	// TODO: lock q.mu, wait in `for len==cap && !closed`, append, Signal notEmpty
+	return false
 }
 
 func (q *BoundedQueue[T]) Pop() (T, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	for len(q.items) == 0 && !q.closed {
-		q.notEmpty.Wait()
-	}
-	if len(q.items) == 0 {
-		var zero T
-		return zero, false
-	}
-	v := q.items[0]
+	// TODO: lock q.mu, wait in `for len==0 && !closed`, pop (zeroing slot), Signal notFull
 	var zero T
-	q.items[0] = zero
-	q.items = q.items[1:]
-	if len(q.items) == 0 {
-		q.items = nil
-	}
-	q.notFull.Signal()
-	return v, true
+	return zero, false
 }
 
 func (q *BoundedQueue[T]) Close() {
-	q.mu.Lock()
-	q.closed = true
-	q.notEmpty.Broadcast()
-	q.notFull.Broadcast()
-	q.mu.Unlock()
+	// TODO: lock q.mu, set closed=true, Broadcast notEmpty and notFull
 }

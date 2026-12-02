@@ -11,16 +11,10 @@ type AtomicMax struct {
 	max atomic.Int64
 }
 
+// Observe updates the maximum atomically using a lock-free CompareAndSwap loop.
 func (a *AtomicMax) Observe(v int64) int64 {
-	for {
-		cur := a.max.Load()
-		if v <= cur {
-			return cur
-		}
-		if a.max.CompareAndSwap(cur, v) {
-			return v
-		}
-	}
+	// TODO: implement lock-free CAS loop
+	return 0
 }
 
 func (a *AtomicMax) Load() int64 { return a.max.Load() }
@@ -36,8 +30,9 @@ func NewLazyConfig[T any](init func() T) *LazyConfig[T] {
 }
 
 func (l *LazyConfig[T]) Get() T {
-	l.once.Do(func() { l.val = l.init() })
-	return l.val
+	// TODO: run l.init() once via l.once.Do and return l.val
+	var zero T
+	return zero
 }
 
 type SafeCounter struct {
@@ -50,11 +45,11 @@ func (c *SafeCounter) addLocked(delta int) int {
 	return c.n
 }
 
+// AddAndDouble adds delta and doubles the counter atomically under ONE lock
+// (never re-lock a non-reentrant sync.Mutex!).
 func (c *SafeCounter) AddAndDouble(delta int) int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.addLocked(delta)
-	return c.addLocked(c.n)
+	// TODO: lock c.mu once, call c.addLocked twice, unlock
+	return 0
 }
 
 func (c *SafeCounter) Value() int {
