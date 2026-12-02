@@ -1,0 +1,5 @@
+# Binaries / local editor artifacts
+gauntlet
+*.test
+*.out
+.DS_Store
